@@ -249,9 +249,9 @@ func (q *Queue) settleOne(ctx context.Context, msg *queue.Message, operation set
 		batch.invalidateLocked()
 		return fmt.Errorf("rabbitmq queue: acknowledge message %q: %w", record.message.ID, err)
 	}
-	// QueueInspect is a synchronous method on the same channel. Its response
+	// A passive declaration is a synchronous method on the same channel. Its response
 	// proves that the preceding asynchronous basic.ack was processed.
-	if _, err := batch.channel.QueueInspect(q.workQueueName(record.message.QueueName)); err != nil {
+	if _, err := batch.channel.QueueDeclarePassive(q.workQueueName(record.message.QueueName), false, false, false, false, nil); err != nil {
 		batch.invalidateLocked()
 		return fmt.Errorf("rabbitmq queue: confirm acknowledgement of message %q: %w", record.message.ID, err)
 	}
@@ -283,7 +283,7 @@ func (batch *deliveryBatch) release() {
 }
 
 func (batch *deliveryBatch) watch(closeEvents <-chan *amqp.Error) {
-	<-closeEvents
+	<-closeEvents //nolint:errcheck // Any channel closure invalidates the batch; the specific AMQP error is immaterial.
 	batch.acquireUninterruptibly()
 	batch.markClosedLocked()
 	batch.release()

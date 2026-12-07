@@ -72,7 +72,7 @@ func (q *Queue) Redrive(ctx context.Context, queueName string, count int) (int, 
 		if err := ch.Ack(delivery.DeliveryTag, false); err != nil {
 			return completed, fmt.Errorf("rabbitmq queue: acknowledge redriven message %q: %w", string(e.ID), err)
 		}
-		if _, err := ch.QueueInspect(deadName); err != nil {
+		if _, err := ch.QueueDeclarePassive(deadName, false, false, false, false, nil); err != nil {
 			return completed, fmt.Errorf("rabbitmq queue: confirm redrive acknowledgement for %q: %w", string(e.ID), err)
 		}
 		completed++
