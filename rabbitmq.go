@@ -155,7 +155,7 @@ func (q *Queue) pushOne(ctx context.Context, msg *queue.Message) error {
 	markerName := q.markerQueueName(msg.ID)
 	if err := publishReservationConfirmed(ctx, ch, markerName, msg.ID); err != nil {
 		if errors.Is(err, ErrPublishRejected) {
-			state, inspectErr := ch.QueueInspect(markerName)
+			state, inspectErr := ch.QueueDeclarePassive(markerName, false, false, false, false, nil)
 			if inspectErr == nil && state.Messages > 0 {
 				return queue.ErrAlreadyExists
 			}

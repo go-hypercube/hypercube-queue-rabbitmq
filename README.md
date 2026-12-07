@@ -235,3 +235,23 @@ Do not point integration tests at a shared or production virtual host: tests may
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+## Testing with CI services
+
+Run ordinary tests without service variables:
+
+```sh
+go test -race -count=1 -timeout=5m -v ./...
+make lint
+```
+
+The following variables configure tests only. An unset variable skips its live suite; a configured but unreachable service fails readiness. CI runs the live suites alongside the existing unit tests.
+
+```sh
+docker run --rm -d --name hc-test-rabbitmq -p 15673:5672 rabbitmq:4
+# Wait for: docker exec hc-test-rabbitmq rabbitmq-diagnostics -q ping
+export RABBITMQ_URL=amqp://guest:guest@127.0.0.1:15673/
+go test -race -count=1 -timeout=5m -v ./...
+```
+
+Live suites use unique namespaces or resource names and bounded contexts. Cleanup removes only test-owned resources; shared adapter schema tables remain. To check repeatability, run the same command with `-count=2`. Container checks require Docker-capable execution or GitHub Actions.

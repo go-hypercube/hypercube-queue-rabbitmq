@@ -98,7 +98,6 @@ func TestDelayMillisecondsRoundsUp(t *testing.T) {
 			t.Fatalf("delayMilliseconds(%s) = %d, want %d", test.delay, got, test.want)
 		}
 	}
-
 }
 
 func TestEnvelopeSnapshotsOpaqueFieldsAndDeliveryCounters(t *testing.T) {
