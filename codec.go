@@ -10,19 +10,21 @@ import (
 	amqp "github.com/rabbitmq/amqp091-go"
 )
 
-const envelopeVersion = 1
+const envelopeVersion = 2
 
 type envelope struct {
-	Version           int    `json:"version"`
-	ID                []byte `json:"id"`
-	QueueName         []byte `json:"queue_name"`
-	Namespace         []byte `json:"namespace"`
-	JobName           []byte `json:"job_name"`
-	Delay             int64  `json:"delay"`
-	Payload           []byte `json:"payload"`
-	Extra             []byte `json:"extra"`
-	Attempt           int64  `json:"attempt"`
-	VisibilityTimeout int64  `json:"visibility_timeout"`
+	Version   int    `json:"version"`
+	ID        []byte `json:"id"`
+	QueueName []byte `json:"queue_name"`
+	Namespace []byte `json:"namespace"`
+	JobName   []byte `json:"job_name"`
+	Delay     int64  `json:"delay"`
+	// PayloadEncoding carries the core opaque format discriminator.
+	PayloadEncoding   queue.PayloadEncoding `json:"payload_encoding"`
+	Payload           []byte                `json:"payload"`
+	Extra             []byte                `json:"extra"`
+	Attempt           int64                 `json:"attempt"`
+	VisibilityTimeout int64                 `json:"visibility_timeout"`
 }
 
 func envelopeFromMessage(msg *queue.Message, attempt int) envelope {
@@ -33,6 +35,7 @@ func envelopeFromMessage(msg *queue.Message, attempt int) envelope {
 		Namespace:         []byte(msg.Namespace),
 		JobName:           []byte(msg.JobName),
 		Delay:             int64(msg.Delay),
+		PayloadEncoding:   msg.PayloadEncoding,
 		Payload:           cloneBytes(msg.Payload),
 		Extra:             cloneBytes(msg.Extra),
 		Attempt:           int64(attempt),
@@ -53,6 +56,7 @@ func (e envelope) message() (*queue.Message, error) {
 		Namespace:         string(e.Namespace),
 		JobName:           string(e.JobName),
 		Delay:             time.Duration(e.Delay),
+		PayloadEncoding:   e.PayloadEncoding,
 		Payload:           cloneBytes(e.Payload),
 		Extra:             cloneBytes(e.Extra),
 		Attempt:           int(e.Attempt),
