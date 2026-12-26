@@ -47,7 +47,7 @@ func TestRabbitMQQueueLifecycle(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 	input := &queue.Message{
-		ID: id, QueueName: queueName, Namespace: "app", JobName: "work",
+		ID: id, QueueName: queueName, PayloadEncoding: queue.PayloadEncoding(237), Namespace: "app", JobName: "work",
 		Payload: []byte{0, 255, 'a'}, Extra: []byte("before"), Attempt: 99,
 		VisibilityTimeout: time.Minute + 7*time.Nanosecond,
 	}
@@ -59,6 +59,9 @@ func TestRabbitMQQueueLifecycle(t *testing.T) {
 
 	input.Payload[0] = 'X'
 	first := popOneIntegration(t, ctx, q, queueName)
+	if first.PayloadEncoding != input.PayloadEncoding {
+		t.Fatal("payload encoding lost")
+	}
 	if first.Attempt != 1 || first.Delay != 0 {
 		t.Fatalf("first delivery attempt=%d delay=%s", first.Attempt, first.Delay)
 	}
@@ -73,6 +76,9 @@ func TestRabbitMQQueueLifecycle(t *testing.T) {
 	}
 
 	second := popOneIntegration(t, ctx, q, queueName)
+	if second.PayloadEncoding != input.PayloadEncoding {
+		t.Fatal("payload encoding lost")
+	}
 	if second.Attempt != 2 || second.Delay != 0 {
 		t.Fatalf("second delivery attempt=%d delay=%s", second.Attempt, second.Delay)
 	}
@@ -90,6 +96,9 @@ func TestRabbitMQQueueLifecycle(t *testing.T) {
 		t.Fatalf("Redrive = (%d, %v), want (1, nil)", n, err)
 	}
 	redriven := popOneIntegration(t, ctx, q, queueName)
+	if redriven.PayloadEncoding != input.PayloadEncoding {
+		t.Fatal("payload encoding lost")
+	}
 	if redriven.Attempt != 1 || redriven.Delay != 0 {
 		t.Fatalf("redriven delivery attempt=%d delay=%s", redriven.Attempt, redriven.Delay)
 	}
